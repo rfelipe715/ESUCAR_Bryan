@@ -18,7 +18,7 @@ import java.time.LocalDate
  * Estado de interfaz de la app ya autenticada. `revision` y `messageId` son contadores con un propósito:
  * StateFlow NO emite si el nuevo valor es igual (equals) al anterior, y en una data class equals compara
  * todos los campos. Incrementarlos garantiza un estado distinto para forzar un redibujo (revision) o para
- * mostrar dos veces seguidas el mismo mensaje (messageId). Ver guía §10.8.
+ * mostrar dos veces seguidas el mismo mensaje (messageId). Ver guía §13.2.
  */
 data class TutorUiState(
     val page: String = "Inicio", val selected: String? = null,
@@ -38,7 +38,7 @@ class TutorViewModel(private val store: TutorStore) : ViewModel() {
     val ui: TutorUiState get() = state.value
     // Kotlin: `transform: (TutorUiState) -> TutorUiState` es un parámetro de tipo función (guía §5.2).
     // Uso: update { it.copy(course = 2) }: la lambda recibe el estado actual y devuelve el nuevo.
-    // Nota: leer y luego asignar no es una operación atómica (ver guía §12).
+    // Nota: leer y luego asignar no es una operación atómica (ver guía §18).
     private fun update(transform: (TutorUiState) -> TutorUiState) { mutableState.value = transform(ui) }
     private fun refresh() = update { it.copy(revision = it.revision + 1) }
     fun message(text: String) = update { it.copy(message = text, messageId = it.messageId + 1) }
@@ -144,7 +144,7 @@ class TutorViewModel(private val store: TutorStore) : ViewModel() {
     fun setReminders(enabled: Boolean) { store.reminders=enabled }
     fun permissionResult(granted: Boolean) { if(!granted) { store.reminders=false; message("Permiso denegado: recordatorios desactivados.") }; refresh() }
     /**
-     * Segundo ejemplo de corrutinas (guía §10.7). `download: () -> String` es una FUNCIÓN recibida por
+     * Segundo ejemplo de corrutinas (guía §12.7). `download: () -> String` es una FUNCIÓN recibida por
      * parámetro: el ViewModel no sabe CÓMO se descarga (no conoce Context ni la red), solo cuándo ejecutarla
      * y en qué hilo. La pantalla lo llama con una lambda final: vm.synchronize { ContentSync.update(appContext) }.
      */

@@ -80,7 +80,7 @@ class AuthIntegrationTest {
         fill("Contraseña","ClaveSegura123"); fill("Confirmar contraseña","ClaveSegura123")
         click("Crear cuenta")
         // Crear la cuenta corre en Dispatchers.IO (un hilo real), así que la prueba espera activamente hasta
-        // que aparezca la sesión. Con kotlinx-coroutines-test se podría controlar el dispatcher (guía §10.13).
+        // que aparezca la sesión. Con kotlinx-coroutines-test se podría controlar el dispatcher (guía §12.12).
         val deadline=System.nanoTime()+10_000_000_000L
         while(AuthRepository(context).currentEmail==null && System.nanoTime()<deadline) { Thread.sleep(20); idle() }
         Thread.sleep(100); idle()

@@ -8,7 +8,7 @@ import javax.crypto.spec.PBEKeySpec
 // object: singleton sin estado; se usa como PasswordHasher.hash(...) y PasswordHasher.verify(...).
 object PasswordHasher {
     // PBKDF2 con 120.000 iteraciones: es lento A PROPÓSITO (dificulta adivinar contraseñas por fuerza bruta).
-    // Por eso LoginViewModel lo ejecuta fuera del hilo principal, con Dispatchers.IO (guía §10.6).
+    // Por eso LoginViewModel lo ejecuta fuera del hilo principal, con Dispatchers.IO (guía §12.6).
     private fun derive(password: String,salt: ByteArray): ByteArray {
         val spec=PBEKeySpec(password.toCharArray(),salt,120000,256)
         // Kotlin: `try` es una expresión; su valor es el de la última línea del bloque.

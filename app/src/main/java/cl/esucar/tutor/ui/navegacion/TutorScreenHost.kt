@@ -1,6 +1,6 @@
 package cl.esucar.tutor.ui.navegacion
 
-// Nota: este bloque de imports se repite en varias pantallas y muchos no se usan en cada archivo (guía §12).
+// Nota: este bloque de imports se repite en varias pantallas y muchos no se usan en cada archivo (guía §18).
 import cl.esucar.tutor.domain.model.*
 import cl.esucar.tutor.domain.validacion.*
 import cl.esucar.tutor.domain.repository.*
@@ -50,14 +50,14 @@ import cl.esucar.tutor.R
  */
 open class TutorScreenHost : ComponentActivity() {
     // Kotlin: `lateinit var` promete que se asignará antes de usarse (aquí, en onCreate) y evita declararla
-    // nullable. Si se lee antes de asignarla, lanza UninitializedPropertyAccessException (guía §3).
+    // nullable. Si se lee antes de asignarla, lanza UninitializedPropertyAccessException (guía §2).
     // `internal`: visible en todo el módulo `app`; lo necesitan las funciones de extensión de otros archivos.
     internal lateinit var auth: cl.esucar.tutor.ui.auth.LoginViewModel
     internal val authFields=mutableMapOf<String,ValidatedField>()
     internal var authError: TextView?=null
     internal lateinit var vm: TutorViewModel
     internal lateinit var content: LinearLayout
-    // Getters de atajo: `page` equivale a escribir vm.ui.page y se evalúa en cada lectura (guía §4.5).
+    // Getters de atajo: `page` equivale a escribir vm.ui.page y se evalúa en cada lectura (guía §4.1).
     internal val page get() = vm.ui.page
     internal val selected get() = vm.ui.selected
     internal val course get() = vm.ui.course
@@ -118,7 +118,7 @@ open class TutorScreenHost : ComponentActivity() {
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         Reminders.schedule(this)
         ContentSyncService.schedule(this)
-        // ---------- Corrutinas en la Activity (guía §10.9) ----------
+        // ---------- Corrutinas en la Activity (guía §13.4) ----------
         // lifecycleScope: corrutinas ligadas a la vida de la Activity (se cancelan en onDestroy).
         // repeatOnLifecycle(STARTED): ejecuta el bloque mientras la Activity está visible, lo CANCELA cuando
         // pasa a segundo plano (STOPPED) y lo vuelve a iniciar al regresar. Así no se actualizan vistas ocultas.

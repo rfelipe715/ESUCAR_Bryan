@@ -1,6 +1,6 @@
 package cl.esucar.tutor.ui.perfil
 
-// Nota: este bloque de imports se repite en varias pantallas y muchos no se usan en cada archivo (guía §12).
+// Nota: este bloque de imports se repite en varias pantallas y muchos no se usan en cada archivo (guía §18).
 import cl.esucar.tutor.domain.model.*
 import cl.esucar.tutor.domain.validacion.*
 import cl.esucar.tutor.domain.repository.*
@@ -93,7 +93,7 @@ internal fun TutorScreenHost.settings() {
             }
             syncStatus=label(vm.ui.syncMessage,14f,muted).also { it.accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE; box.addView(it) }
             syncSpinner=com.google.android.material.progressindicator.CircularProgressIndicator(this).apply { isIndeterminate=true; contentDescription="Actualizando preguntas"; visibility=if(vm.ui.busy) View.VISIBLE else View.GONE }.also { box.addView(it,LinearLayout.LayoutParams(dp(40),dp(40))) }
-            // Se pasa una lambda al ViewModel (guía §10.7). Se usa applicationContext y no la Activity porque la
+            // Se pasa una lambda al ViewModel (guía §12.7). Se usa applicationContext y no la Activity porque la
             // corrutina puede seguir viva si la Activity se recrea, y no debe retener una Activity destruida.
             button(box,"Actualizar ahora") {
                 val appContext=applicationContext

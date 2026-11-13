@@ -11,7 +11,7 @@ enum class DeliveryStatus(val label: String) {
 }
 enum class Role { STUDENT, TEACHER }
 // Kotlin: `data class` genera automáticamente equals(), hashCode(), toString(), copy() y componentN().
-// Los parámetros `val` del constructor son propiedades de solo lectura: el objeto es inmutable (guía §4.1).
+// Los parámetros `val` del constructor son propiedades de solo lectura: el objeto es inmutable (guía §3.1).
 data class Stage(val id: String, val course: Int, val title: String, val description: String,
     val format: String, val steps: List<String>, val rubric: List<String>, val days: Long)
 data class Faq(val question: String, val category: String, val answer: String)

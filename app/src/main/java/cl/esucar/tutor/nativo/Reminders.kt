@@ -20,7 +20,6 @@ import java.time.ZoneId
 object Reminders {
     // const val: constante conocida al compilar (solo String y tipos primitivos), como static final en Java.
     private const val CHANNEL = "entregas"
-    // `||` evalúa en cortocircuito: en Android < 13 (API 33) ese permiso no existe y se considera concedido.
     fun allowed(context: Context) = Build.VERSION.SDK_INT < 33 ||
         context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
     fun schedule(context: Context) {

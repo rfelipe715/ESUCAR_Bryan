@@ -14,7 +14,7 @@ import javax.net.ssl.HttpsURLConnection
 /**
  * Descarga el JSON de FAQ. Es código BLOQUEANTE (se queda esperando a la red), así que nunca debe llamarse
  * en el hilo principal. Se invoca desde TutorViewModel.synchronize dentro de withContext(Dispatchers.IO)
- * y desde ContentSyncService en un Thread propio (guía §10.7 y §10.11).
+ * y desde ContentSyncService en un Thread propio (guía §12.7 y §12.10).
  */
 object ContentSync {
     fun update(context: Context): String {
@@ -52,7 +52,7 @@ object ContentSync {
 }
 /**
  * Tarea periódica del sistema (JobScheduler). Ojo: aquí NO se usan corrutinas, sino un Thread manual.
- * Es un buen punto de comparación con TutorViewModel.synchronize (guía §10.11).
+ * Es un buen punto de comparación con TutorViewModel.synchronize (guía §12.10).
  */
 class ContentSyncService : JobService() {
     // Thread? : puede ser null mientras no haya una tarea en curso.
@@ -67,10 +67,10 @@ class ContentSyncService : JobService() {
         }.also { it.start() }
         return true
     }
-    // `task?.interrupt()`: llamada segura; si task es null, no hace nada (guía §3).
+    // `task?.interrupt()`: llamada segura; si task es null, no hace nada (guía §2).
     override fun onStopJob(params: JobParameters): Boolean { task?.interrupt(); return true }
     // Kotlin: `companion object` agrupa miembros "estáticos" de la clase: se llama ContentSyncService.schedule(ctx)
-    // sin crear un ContentSyncService. A diferencia de un `object` suelto, pertenece a esta clase (guía §4.3).
+    // sin crear un ContentSyncService. A diferencia de un `object` suelto, pertenece a esta clase (guía §3.4).
     companion object {
         // 6 * 60 * 60 * 1000L = 6 horas en milisegundos; la L final hace que el número sea Long.
         fun schedule(context: Context) {

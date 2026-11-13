@@ -1,6 +1,6 @@
 package cl.esucar.tutor.ui.estudiante
 
-// Nota: este bloque de imports se repite en varias pantallas y muchos no se usan en cada archivo (guía §12).
+// Nota: este bloque de imports se repite en varias pantallas y muchos no se usan en cada archivo (guía §18).
 import cl.esucar.tutor.domain.model.*
 import cl.esucar.tutor.domain.validacion.*
 import cl.esucar.tutor.domain.repository.*
@@ -59,7 +59,7 @@ internal fun TutorScreenHost.home() {
         }
         // `next` es Stage? (null si todo está aprobado). Al comprobar `next == null`, en el else Kotlin hace
         // smart cast a Stage. Se copia a una variable local porque sobre la propiedad vm.next (un getter que
-        // podría devolver otra cosa en cada lectura) el compilador no permitiría el smart cast (guía §3).
+        // podría devolver otra cosa en cada lectura) el compilador no permitiría el smart cast (guía §2).
         val next = vm.next
         addText(content, "Próximo paso", 21f, ink, true)
         if (next == null) card { addText(it, "¡Ruta completada! Todos tus hitos están aprobados.", 18f, green, true) }

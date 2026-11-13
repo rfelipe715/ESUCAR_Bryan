@@ -1,6 +1,6 @@
 package cl.esucar.tutor.ui.components
 
-// Nota: este bloque de imports se repite en varias pantallas y muchos no se usan en cada archivo (guía §12).
+// Nota: este bloque de imports se repite en varias pantallas y muchos no se usan en cada archivo (guía §18).
 import cl.esucar.tutor.domain.model.*
 import cl.esucar.tutor.domain.validacion.*
 import cl.esucar.tutor.domain.repository.*

@@ -21,7 +21,7 @@ class AuthRepository(private val context: Context) {
     // Nombre de archivo derivado del correo con SHA-256 (así el correo no aparece como nombre de archivo).
     private fun key(email: String)=java.security.MessageDigest.getInstance("SHA-256").digest(email.toByteArray()).joinToString("") { "%02x".format(it) }
     // `?.let { } ?: "tutor_v1"`: si hay sesión, arma el nombre del archivo de esa cuenta; si es null, usa el
-    // archivo antiguo (operador Elvis `?:`, guía §3). Repository lee esta propiedad para saber dónde guardar.
+    // archivo antiguo (operador Elvis `?:`, guía §2). Repository lee esta propiedad para saber dónde guardar.
     val dataFile: String get()=currentEmail?.let { "tutor_user_${key(it)}" } ?: "tutor_v1"
     // @Synchronized: solo un hilo a la vez puede ejecutar este método en ESTA instancia. register/login se
     // ejecutan en Dispatchers.IO (ver LoginViewModel.submit). require/check lanzan excepciones cuyo mensaje

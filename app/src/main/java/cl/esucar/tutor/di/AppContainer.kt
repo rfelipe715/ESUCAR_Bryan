@@ -13,7 +13,7 @@ import cl.esucar.tutor.ui.navegacion.TutorViewModel
 // Kotlin: `context` es un parámetro del constructor primario. Sin `val` no se convierte en propiedad,
 // pero sí puede usarse en los inicializadores de propiedades (los bloques lazy lo capturan).
 class AppContainer(context: Context) {
-    // by lazy: los repositorios se crean recién cuando alguien los pide por primera vez (guía §4.6).
+    // by lazy: los repositorios se crean recién cuando alguien los pide por primera vez (guía §4.3).
     val authRepository by lazy { AuthRepository(context.applicationContext) }
     // El tipo declarado es la interfaz TutorStore: quien lo use no sabe que detrás hay SharedPreferences.
     val tutorStore: TutorStore by lazy { Repository(context.applicationContext) }

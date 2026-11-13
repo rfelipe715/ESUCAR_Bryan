@@ -15,12 +15,12 @@ import java.time.LocalDate
 class Repository(private val context: Context,private val fixedDataFile: String?=null) : TutorStore {
     // IMPORTANTE: `val prefs get() = ...` NO guarda las preferencias una sola vez; el getter se ejecuta en cada
     // uso. Así, si cambia la sesión, la siguiente lectura apunta al archivo de la nueva cuenta sin tener que
-    // recrear el Repository (guía §4.5). `a ?: b` (Elvis): usa `a` si no es null; si lo es, usa `b`.
+    // recrear el Repository (guía §4.1). `a ?: b` (Elvis): usa `a` si no es null; si lo es, usa `b`.
     private val prefs get() = context.getSharedPreferences(fixedDataFile ?: AuthRepository(context).dataFile, Context.MODE_PRIVATE)
     // Propiedad con get y set personalizados: `store.role = Role.TEACHER` ejecuta el set (escribe en disco) y
     // leer `store.role` ejecuta el get (lee del disco). En el set, `value` es el valor que se asigna.
     // El `!!` afirma "esto no es null": getString es una API de Java que devuelve String? aunque le demos un
-    // valor por defecto, así que Kotlin no puede saber que nunca será null (guía §3).
+    // valor por defecto, así que Kotlin no puede saber que nunca será null (guía §2).
     override var role: Role
         get() = Role.valueOf(prefs.getString("role", Role.STUDENT.name)!!)
         set(value) { prefs.edit().putString("role", value.name).apply() }

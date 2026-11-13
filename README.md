@@ -157,7 +157,7 @@ app/src/main/java/cl/esucar/tutor/
 
 | Documento | Para qué sirve |
 |---|---|
-| [Guía de Kotlin](guia.md) | Kotlin y corrutinas explicados con el código del proyecto |
+| [Guía de Kotlin](guia.md) | Kotlin, corrutinas, Flow, Compose y Room para quienes empiezan con el lenguaje |
 | [Arquitectura](docs/ARQUITECTURA.md) | Capas, paquetes, estado y dependencias |
 | [Rúbrica](docs/RUBRICA.md) | Evidencias por indicador y pendientes académicos |
 | [Planificación](docs/PLANIFICACION.md) | Seguimiento de tareas y equipo |
