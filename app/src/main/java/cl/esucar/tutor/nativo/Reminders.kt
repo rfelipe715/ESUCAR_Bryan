@@ -18,12 +18,15 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 object Reminders {
+    // const val: constante conocida al compilar (solo String y tipos primitivos), como static final en Java.
     private const val CHANNEL = "entregas"
+    // `||` evalúa en cortocircuito: en Android < 13 (API 33) ese permiso no existe y se considera concedido.
     fun allowed(context: Context) = Build.VERSION.SDK_INT < 33 ||
         context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
     fun schedule(context: Context) {
         val repo = Repository(context)
         val alarms = context.getSystemService(AlarmManager::class.java)
+        // forEachIndexed { index, stage -> }: recorre la lista con su posición; el índice se usa como requestCode.
         Catalog.stages.forEachIndexed { index, stage ->
             val intent = Intent(context, ReminderReceiver::class.java).putExtra("stage", stage.id)
             val pending = PendingIntent.getBroadcast(context, index, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -47,9 +50,12 @@ object Reminders {
             .setContentIntent(pending).setAutoCancel(true).build())
     }
 }
+// BroadcastReceiver: Android lo invoca cuando suena la alarma. onReceive corre en el hilo principal y debe
+// terminar rápido (aquí solo lee SharedPreferences y muestra la notificación, sin red).
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val repo = Repository(context)
+        // find { } devuelve el primer elemento que cumple, o null; `?: return` sale si no se encontró la etapa.
         val stage = Catalog.stages.find { it.id == intent.getStringExtra("stage") } ?: return
         val p = repo.progress(stage)
         if (cl.esucar.tutor.data.repository.AuthRepository(context).currentEmail!=null && repo.reminders && p.status != DeliveryStatus.APPROVED && p.status != DeliveryStatus.SUBMITTED && !p.date.isBefore(LocalDate.now())) {
@@ -57,6 +63,7 @@ class ReminderReceiver : BroadcastReceiver() {
         }
     }
 }
+// Al reiniciar el teléfono se pierden las alarmas; este receptor las vuelve a programar.
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED) {

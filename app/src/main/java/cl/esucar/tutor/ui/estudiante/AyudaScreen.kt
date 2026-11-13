@@ -1,5 +1,6 @@
 package cl.esucar.tutor.ui.estudiante
 
+// Nota: este bloque de imports se repite en varias pantallas y muchos no se usan en cada archivo (guía §12).
 import cl.esucar.tutor.domain.model.*
 import cl.esucar.tutor.domain.validacion.*
 import cl.esucar.tutor.domain.repository.*
@@ -47,12 +48,16 @@ internal fun TutorScreenHost.faqs() {
         addText(content, "Respuestas de una biblioteca local. No es un chatbot de inteligencia artificial.", 15f, muted)
         val search = input(content,"Buscar por tema o pregunta",query,false,"search",FieldKind.SEARCH,"Máximo 120 caracteres · búsqueda sin distinguir tildes")
         val all = vm.faqs()
+        // map transforma cada FAQ en su categoría, distinct() quita las repetidas y `+` concatena las listas.
         val categories = listOf("Todas") + all.map { it.category }.distinct()
         if (category !in categories) vm.setCategory("Todas")
+        // Dentro de apply { }, `this` es el Spinner. Para referirse a la Activity se usa la etiqueta `this@faqs`
+        // (el nombre de la función de extensión en la que estamos). Guía §5.6.
         val spinner = Spinner(this).apply { adapter = ArrayAdapter(this@faqs, android.R.layout.simple_spinner_dropdown_item, categories) }
         spinner.setSelection(categories.indexOf(category))
         content.addView(spinner, LinearLayout.LayoutParams(-1, dp(56)))
         val results = column(); content.addView(results)
+        // Función local: vuelve a dibujar los resultados; se llama al escribir o al cambiar de categoría.
         fun fill() {
             results.removeAllViews()
             val matches = vm.searchResults()

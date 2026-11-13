@@ -1,5 +1,6 @@
 package cl.esucar.tutor.ui.navegacion
 
+// Nota: este bloque de imports se repite en varias pantallas y muchos no se usan en cada archivo (guía §12).
 import cl.esucar.tutor.domain.model.*
 import cl.esucar.tutor.domain.validacion.*
 import cl.esucar.tutor.domain.repository.*
@@ -43,11 +44,18 @@ import cl.esucar.tutor.ui.theme.TutorTheme
 import cl.esucar.tutor.ui.auth.loginScreen
 import cl.esucar.tutor.R
 
+// Kotlin: función de extensión. `TutorScreenHost.navigate(...)` agrega un método a TutorScreenHost sin
+// modificar la clase. Dentro, `this` es la Activity; por eso se puede usar `vm` directamente (guía §5.5).
 internal fun TutorScreenHost.navigate(destination: String) { vm.navigate(destination) }
 
+/**
+ * Reconstruye TODA la vista desde cero a partir del estado del ViewModel (enfoque simple de "redibujar todo").
+ * Se llama desde los collect de TutorScreenHost cuando cambia la sesión o `revision`.
+ */
 internal fun TutorScreenHost.render() {
         authFields.clear(); authError=null; fields.clear(); syncStatus=null; syncSpinner=null; syncButton=null; deliveryError=null; checklistLabel=null; checklistProgress=null
         val root = column().apply { setBackgroundColor(Color.rgb(244, 247, 243)) }
+        // Lambda con dos parámetros; su última expresión (`insets`) es el valor que devuelve.
         root.setOnApplyWindowInsetsListener { view, insets ->
             if (android.os.Build.VERSION.SDK_INT >= 30) {
                 val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.ime())
@@ -84,6 +92,7 @@ internal fun TutorScreenHost.render() {
         nav.setOnItemSelectedListener { item -> navigate(destinations[item.itemId-100]); true }
         root.addView(nav)
         setContentView(root)
+        // En "Guía": si hay etapa seleccionada se muestra su detalle; si `selected` es null, `?:` muestra la lista.
         when (page) {
             "Inicio" -> home()
             "Guía" -> selected?.let { id -> detail(vm.stages.first { it.id == id }) } ?: guide()

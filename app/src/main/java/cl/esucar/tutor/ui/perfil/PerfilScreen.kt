@@ -1,5 +1,6 @@
 package cl.esucar.tutor.ui.perfil
 
+// Nota: este bloque de imports se repite en varias pantallas y muchos no se usan en cada archivo (guía §12).
 import cl.esucar.tutor.domain.model.*
 import cl.esucar.tutor.domain.validacion.*
 import cl.esucar.tutor.domain.repository.*
@@ -65,6 +66,7 @@ internal fun TutorScreenHost.settings() {
         card { box ->
             addText(box, "Recordatorios de entrega", 20f, ink, true)
             addText(box, "Aviso local a las 09:00 del día anterior; si ya pasó, se programa para las 09:00 del día de entrega. Android puede retrasarlo para ahorrar batería.", 15f, muted)
+            // this@settings: la Activity (dentro de apply, `this` es el switch).
             val toggle = com.google.android.material.materialswitch.MaterialSwitch(this).apply {
                 text = "Activar recordatorios"; textSize = 16f; minHeight = dp(56); isChecked = vm.reminders
                 setOnCheckedChangeListener { _, enabled ->
@@ -91,10 +93,13 @@ internal fun TutorScreenHost.settings() {
             }
             syncStatus=label(vm.ui.syncMessage,14f,muted).also { it.accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE; box.addView(it) }
             syncSpinner=com.google.android.material.progressindicator.CircularProgressIndicator(this).apply { isIndeterminate=true; contentDescription="Actualizando preguntas"; visibility=if(vm.ui.busy) View.VISIBLE else View.GONE }.also { box.addView(it,LinearLayout.LayoutParams(dp(40),dp(40))) }
+            // Se pasa una lambda al ViewModel (guía §10.7). Se usa applicationContext y no la Activity porque la
+            // corrutina puede seguir viva si la Activity se recrea, y no debe retener una Activity destruida.
             button(box,"Actualizar ahora") {
                 val appContext=applicationContext
                 vm.synchronize { ContentSync.update(appContext) }
             }
+            // Se guarda la referencia al botón para habilitarlo o deshabilitarlo cuando cambie `busy` en el StateFlow.
             syncButton=(box.getChildAt(box.childCount-1) as Button).apply { isEnabled=!vm.ui.busy }
         }
 

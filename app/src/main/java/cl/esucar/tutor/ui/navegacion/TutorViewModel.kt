@@ -14,6 +14,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
+/**
+ * Estado de interfaz de la app ya autenticada. `revision` y `messageId` son contadores con un propósito:
+ * StateFlow NO emite si el nuevo valor es igual (equals) al anterior, y en una data class equals compara
+ * todos los campos. Incrementarlos garantiza un estado distinto para forzar un redibujo (revision) o para
+ * mostrar dos veces seguidas el mismo mensaje (messageId). Ver guía §10.8.
+ */
 data class TutorUiState(
     val page: String = "Inicio", val selected: String? = null,
     val course: Int = 0, val query: String = "", val category: String = "Todas",
@@ -23,19 +29,28 @@ data class TutorUiState(
     val syncMessage: String = "La actualización automática requiere una fuente HTTPS y conexión."
 )
 
+// Recibe TutorStore (interfaz) en el constructor: en la app llega Repository, en las pruebas MemoryStore.
 class TutorViewModel(private val store: TutorStore) : ViewModel() {
+    // Mismo patrón que LoginViewModel: MutableStateFlow privado + StateFlow público de solo lectura.
     private val mutableState = MutableStateFlow(TutorUiState())
     val state: StateFlow<TutorUiState> = mutableState.asStateFlow()
+    // Atajo: `ui` es un getter que siempre devuelve el estado actual.
     val ui: TutorUiState get() = state.value
+    // Kotlin: `transform: (TutorUiState) -> TutorUiState` es un parámetro de tipo función (guía §5.2).
+    // Uso: update { it.copy(course = 2) }: la lambda recibe el estado actual y devuelve el nuevo.
+    // Nota: leer y luego asignar no es una operación atómica (ver guía §12).
     private fun update(transform: (TutorUiState) -> TutorUiState) { mutableState.value = transform(ui) }
     private fun refresh() = update { it.copy(revision = it.revision + 1) }
     fun message(text: String) = update { it.copy(message = text, messageId = it.messageId + 1) }
+    // Propiedades calculadas: cada lectura consulta al store en ese momento (no se copian a variables).
     val role get() = store.role
     val name get() = store.name
     val endpoint get() = store.endpoint
     val reminders get() = store.reminders
     val syncTime get() = store.syncTime
     val stages get() = Catalog.stages
+    // count { } cuenta los elementos que cumplen la condición. minByOrNull { } devuelve el elemento con la
+    // fecha menor, o null si la lista filtrada está vacía (por eso `next` es de tipo Stage?).
     val approved get() = stages.count { progress(it).status == DeliveryStatus.APPROVED }
     val overdue get() = stages.count { Rules.overdue(progress(it), LocalDate.now()) }
     val next get() = stages.filter { progress(it).status != DeliveryStatus.APPROVED }.minByOrNull { progress(it).date }
@@ -44,6 +59,8 @@ class TutorViewModel(private val store: TutorStore) : ViewModel() {
     fun rubric(stage: Stage) = store.rubric(stage)
     fun faqs() = store.faqs()
     fun searchResults() = if (ui.errors.containsKey("search")) emptyList() else faqs().filter { Rules.matches(it, ui.query, ui.category) }
+    // Parámetro con valor por defecto: navigate("Inicio") o navigate("Guía", stage.id).
+    // Dentro, copy(page=page, ...) usa argumentos con nombre.
     fun navigate(page: String, selected: String? = null) = update { it.copy(page=page,selected=selected,revision=it.revision+1) }
     fun resetSession() { mutableState.value=TutorUiState(revision=ui.revision+1) }
     fun back(): Boolean {
@@ -53,7 +70,10 @@ class TutorViewModel(private val store: TutorStore) : ViewModel() {
     fun setCourse(course: Int) = update { it.copy(course=course) }
     fun setCategory(category: String) = update { it.copy(category=category) }
     fun restore(saved: TutorUiState) { if (ui.revision==0 && ui.drafts.isEmpty()) mutableState.value=saved }
+    // `ui.drafts[key]` devuelve null si la clave no existe; `?: fallback` usa entonces el valor guardado.
     fun draft(key: String, fallback: String) = ui.drafts[key] ?: fallback
+    // Guarda SIEMPRE el borrador (aunque sea inválido) para no perder lo escrito, y registra o quita el
+    // error. Devuelve true si el texto es válido; los métodos save... solo persisten cuando es true.
     fun edit(key: String, kind: FieldKind, text: String): Boolean {
         val error=FormValidator.validate(kind,text)
         update { it.copy(drafts=it.drafts+(key to text), touched=it.touched+key,
@@ -68,6 +88,7 @@ class TutorViewModel(private val store: TutorStore) : ViewModel() {
     }
     fun switchRole() { store.role=if(role==Role.STUDENT) Role.TEACHER else Role.STUDENT; refresh() }
     private fun editable(stage: Stage)=role==Role.STUDENT && progress(stage).status in listOf(DeliveryStatus.NOT_STARTED,DeliveryStatus.IN_PROGRESS)
+    // `index !in stage.steps.indices`: fuera del rango 0..size-1. `current.checked + index` crea un Set nuevo.
     fun check(stage: Stage,index: Int,checked: Boolean) {
         if(!editable(stage) || index !in stage.steps.indices) return
         val current=progress(stage)
@@ -122,12 +143,20 @@ class TutorViewModel(private val store: TutorStore) : ViewModel() {
     }
     fun setReminders(enabled: Boolean) { store.reminders=enabled }
     fun permissionResult(granted: Boolean) { if(!granted) { store.reminders=false; message("Permiso denegado: recordatorios desactivados.") }; refresh() }
+    /**
+     * Segundo ejemplo de corrutinas (guía §10.7). `download: () -> String` es una FUNCIÓN recibida por
+     * parámetro: el ViewModel no sabe CÓMO se descarga (no conoce Context ni la red), solo cuándo ejecutarla
+     * y en qué hilo. La pantalla lo llama con una lambda final: vm.synchronize { ContentSync.update(appContext) }.
+     */
     fun synchronize(download: () -> String) {
         if(ui.busy) return
         if(endpoint.isBlank()) { edit("endpoint",FieldKind.ENDPOINT,draft("endpoint",endpoint)); message("Guarda primero una fuente HTTPS."); return }
+        // busy=true se publica ANTES de lanzar la corrutina: la pantalla muestra el indicador de inmediato.
         update { it.copy(busy=true,syncMessage="Consultando contenidos…") }
         viewModelScope.launch {
+            // runCatching(download) ejecuta la función recibida, ya en un hilo de IO, y captura cualquier error.
             val result=withContext(Dispatchers.IO) { runCatching(download) }
+            // getOrElse { }: el texto devuelto si salió bien; si no, un mensaje alternativo. Aquí ya estamos en Main.
             val text=result.getOrElse { "No se pudo actualizar. Se conserva la biblioteca local. Revisa la conexión y la URL." }
             update { it.copy(busy=false,syncMessage=text) }
         }

@@ -1,5 +1,6 @@
 package cl.esucar.tutor.ui.profesor
 
+// Nota: este bloque de imports se repite en varias pantallas y muchos no se usan en cada archivo (guía §12).
 import cl.esucar.tutor.domain.model.*
 import cl.esucar.tutor.domain.validacion.*
 import cl.esucar.tutor.domain.repository.*
@@ -47,6 +48,8 @@ internal fun TutorScreenHost.teacherPanel(stage: Stage,p: Progress) {
                 addText(box, "Gestión docente · demo", 20f, green, true)
                 val date=input(box,"Fecha límite (AAAA-MM-DD)",p.date.toString(),false,"date_${stage.id}",FieldKind.DATE,"Fecha existente · formato año-mes-día")
                 date.inputType=android.text.InputType.TYPE_CLASS_DATETIME or android.text.InputType.TYPE_DATETIME_VARIATION_DATE
+                // La lambda del DatePickerDialog va como argumento normal (no al final) porque después vienen más
+                // parámetros. En Android el mes empieza en 0; por eso `month+1` y `monthValue-1`.
                 button(box,"Elegir fecha") {
                     DatePickerDialog(this,{ _,year,month,day -> date.setText(LocalDate.of(year,month+1,day).toString()) },p.date.year,p.date.monthValue-1,p.date.dayOfMonth).show()
                 }
@@ -54,6 +57,7 @@ internal fun TutorScreenHost.teacherPanel(stage: Stage,p: Progress) {
                 input(box,"Formato requerido",vm.format(stage),true,"format_${stage.id}",FieldKind.FORMAT,"Obligatorio · de 10 a 2000 caracteres")
                 input(box,"Criterios (uno por línea)",vm.rubric(stage),true,"rubric_${stage.id}",FieldKind.RUBRIC,"De 1 a 12 criterios · de 5 a 200 caracteres por línea")
                 button(box,"Guardar pauta") { if(!vm.saveGuidelines(stage)) focusFirstError() }
+                // Igual que las notas del estudiante: cada cambio se valida y, si es válido, se guarda solo.
                 val feedback=input(box,"Retroalimentación docente",p.feedback,true,"feedback_${stage.id}",FieldKind.FEEDBACK,"Máximo 2000 caracteres · al devolver se requieren al menos 10")
                 watch(feedback) { vm.saveFeedback(stage,it) }
                 if (p.status == DeliveryStatus.SUBMITTED) {

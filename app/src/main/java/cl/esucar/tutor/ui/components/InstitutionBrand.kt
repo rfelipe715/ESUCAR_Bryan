@@ -8,6 +8,7 @@ import cl.esucar.tutor.ui.navegacion.TutorScreenHost
 import com.google.android.material.card.MaterialCardView
 
 /** Recurso original del sitio institucional, conservado sin modificar el logotipo. */
+// En LayoutParams, -1 es MATCH_PARENT y -2 es WRAP_CONTENT.
 internal fun TutorScreenHost.institutionBrand(parent: LinearLayout) {
     val brand=MaterialCardView(this).apply {
         setCardBackgroundColor(Color.BLACK); radius=dp(12).toFloat(); cardElevation=0f; strokeWidth=0

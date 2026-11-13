@@ -1,5 +1,6 @@
 package cl.esucar.tutor.ui.estudiante
 
+// Nota: este bloque de imports se repite en varias pantallas y muchos no se usan en cada archivo (guía §12).
 import cl.esucar.tutor.domain.model.*
 import cl.esucar.tutor.domain.validacion.*
 import cl.esucar.tutor.domain.repository.*
@@ -50,6 +51,9 @@ internal fun TutorScreenHost.guide() {
         spinner.setSelection(course)
         content.addView(spinner, LinearLayout.LayoutParams(-1, dp(56)))
         val stages = column(); content.addView(stages)
+        // Truco: stageCard() dibuja dentro de `content`, porque card() usa `parent = content` por defecto.
+        // Para que las tarjetas queden dentro de `stages`, se cambia `content` temporalmente y luego se
+        // restaura (guía §5.7). `course == 0` significa "Todas las asignaturas".
         fun fill() {
             stages.removeAllViews()
             val original = content; content = stages

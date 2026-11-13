@@ -10,6 +10,9 @@ import org.junit.Assert.*
 import org.junit.Test
 import java.time.LocalDate
 
+// "Fake" en memoria: implementa la misma interfaz TutorStore que Repository, pero sin Android.
+// Gracias a esto TutorViewModel se prueba con JUnit puro, sin emulador y muy rápido (guía §4.4).
+// getOrPut: devuelve el valor de la clave o, si no existe, lo crea con la lambda y lo guarda.
 class MemoryStore : TutorStore {
     override var role=Role.STUDENT
     override var name="Estudiante"

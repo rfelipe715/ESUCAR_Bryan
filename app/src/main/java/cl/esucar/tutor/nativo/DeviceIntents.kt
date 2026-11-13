@@ -9,6 +9,9 @@ import java.time.ZoneId
 
 /** Intents explícitos de finalidad: no se pide acceso global a documentos ni al calendario. */
 object DeviceIntents {
+    // Kotlin: `apply { }` ejecuta el bloque con el objeto como `this` y devuelve el objeto. Por eso dentro se
+    // escribe `data = ...` y `addFlags(...)` sin repetir el nombre del Intent (guía §6).
+    // `data = x` llama a setData(x): Kotlin expone los getters/setters de Java como propiedades.
     fun openDocument(uri: String) = Intent(Intent.ACTION_VIEW).apply {
         data=Uri.parse(uri); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }

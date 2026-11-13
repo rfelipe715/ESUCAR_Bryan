@@ -13,6 +13,7 @@ object UiAnimations {
         view.translationY=12f*view.resources.displayMetrics.density
         view.animate().alpha(1f).translationY(0f).setDuration(180).start()
     }
+    // Dentro de apply, `duration = 220` llama a setDuration(220) y `start()` se llama sobre el mismo animador.
     fun error(view: View) {
         if (!ValueAnimator.areAnimatorsEnabled()) return
         ObjectAnimator.ofFloat(view,"translationX",0f,-8f,8f,-4f,4f,0f).apply { duration=220; start() }

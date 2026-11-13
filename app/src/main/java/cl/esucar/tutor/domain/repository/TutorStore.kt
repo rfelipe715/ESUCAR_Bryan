@@ -2,6 +2,8 @@ package cl.esucar.tutor.domain.repository
 
 import cl.esucar.tutor.domain.model.*
 /** Contrato de datos: el ViewModel no conoce SharedPreferences ni Activity. */
+// Kotlin: las interfaces pueden declarar propiedades. `var role` obliga a implementar get y set;
+// `val syncTime` solo get. Repository (real) y MemoryStore (en las pruebas) implementan este contrato.
 interface TutorStore {
     var role: Role
     var name: String

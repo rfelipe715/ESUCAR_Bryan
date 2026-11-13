@@ -8,10 +8,15 @@ import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 
 /** Campo Material 3; recibe reglas calculadas en el ViewModel. */
+// Constructor primario: `private val guidance` se vuelve propiedad; los otros parámetros solo se usan en init.
+// `: LinearLayout(context)` hereda de LinearLayout y llama a su constructor.
 class ValidatedField(context: Context,title: String,initial: String,multiline: Boolean,private val guidance: String) : LinearLayout(context) {
     val editor=TextInputEditText(context)
     val fieldLayout=TextInputLayout(context,null,com.google.android.material.R.attr.textInputOutlinedStyle)
     private var previousError: String?=null
+    // init { }: código que se ejecuta al construir el objeto (es parte del constructor primario).
+    // `orientation = VERTICAL` y `hint = title` llaman a setOrientation/setHint: Kotlin expone los
+    // getters/setters de Java como propiedades. apply { } configura varias propiedades del mismo objeto.
     init {
         orientation=VERTICAL
         val dp=context.resources.displayMetrics.density

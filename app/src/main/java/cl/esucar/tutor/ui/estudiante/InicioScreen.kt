@@ -1,5 +1,6 @@
 package cl.esucar.tutor.ui.estudiante
 
+// Nota: este bloque de imports se repite en varias pantallas y muchos no se usan en cada archivo (guía §12).
 import cl.esucar.tutor.domain.model.*
 import cl.esucar.tutor.domain.validacion.*
 import cl.esucar.tutor.domain.repository.*
@@ -56,6 +57,9 @@ internal fun TutorScreenHost.home() {
             }, LinearLayout.LayoutParams(-1, dp(14)))
             addText(box, "Trabajo de Título I · II · III", 14f, Color.WHITE)
         }
+        // `next` es Stage? (null si todo está aprobado). Al comprobar `next == null`, en el else Kotlin hace
+        // smart cast a Stage. Se copia a una variable local porque sobre la propiedad vm.next (un getter que
+        // podría devolver otra cosa en cada lectura) el compilador no permitiría el smart cast (guía §3).
         val next = vm.next
         addText(content, "Próximo paso", 21f, ink, true)
         if (next == null) card { addText(it, "¡Ruta completada! Todos tus hitos están aprobados.", 18f, green, true) }
@@ -68,6 +72,8 @@ internal fun TutorScreenHost.home() {
         addText(content, "Contenido y fechas de ejemplo. Requieren validación del docente. Los datos se guardan en este dispositivo.", 14f, muted)
     }
 
+// Tarjeta reutilizable de etapa (en Inicio y en la Guía). En la línea "Entrega: ..." se ve que dentro de
+// una plantilla de string puede ir cualquier expresión, incluso un if/else.
 internal fun TutorScreenHost.stageCard(stage: Stage) {
         val p = vm.progress(stage)
         card { box ->

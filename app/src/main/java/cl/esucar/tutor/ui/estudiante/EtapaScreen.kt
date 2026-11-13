@@ -1,5 +1,6 @@
 package cl.esucar.tutor.ui.estudiante
 
+// Nota: este bloque de imports se repite en varias pantallas y muchos no se usan en cada archivo (guía §12).
 import cl.esucar.tutor.domain.model.*
 import cl.esucar.tutor.domain.validacion.*
 import cl.esucar.tutor.domain.repository.*
@@ -45,11 +46,13 @@ import cl.esucar.tutor.R
 internal fun TutorScreenHost.detail(stage: Stage) {
         val p = vm.progress(stage)
         val student = vm.role == Role.STUDENT
+        // `x in lista` equivale a lista.contains(x).
         val editable = student && p.status in listOf(DeliveryStatus.NOT_STARTED, DeliveryStatus.IN_PROGRESS)
         button(content, "‹ Volver a las etapas") { vm.navigate("Guía") }
         addText(content, "TRABAJO DE TÍTULO ${stage.course}", 12f, green, true)
         addText(content, stage.title, 28f, ink, true)
         addText(content, "${p.status.label} · ${p.date.format(dateFormat)}", 16f, green, true)
+        // try/catch: usar `_` como nombre de la excepción indica que no se necesita su contenido.
         button(content,"Agregar fecha a mi calendario") {
             try { startActivity(DeviceIntents.calendar(stage,p.date)) }
             catch (_: android.content.ActivityNotFoundException) { vm.message("Instala o habilita una aplicación de calendario para agregar esta fecha.") }
@@ -74,6 +77,7 @@ internal fun TutorScreenHost.detail(stage: Stage) {
                     text = step; textSize = 16f; setTextColor(ink); minHeight = dp(48); isChecked = i in p.checked; isEnabled = editable
                     setOnCheckedChangeListener { _, checked ->
                         vm.check(stage,i,checked)
+                        // `?.let` y `?.`: si la vista todavía no existe (null), simplemente no se hace nada.
                         checklistProgress?.let { UiAnimations.progress(it,vm.progress(stage).checked.size) }
                         checklistLabel?.text="Lista completada: ${vm.progress(stage).checked.size}/${stage.steps.size}"
                     }
@@ -81,6 +85,7 @@ internal fun TutorScreenHost.detail(stage: Stage) {
             }
             checklistLabel=label("Lista completada: ${p.checked.size}/${stage.steps.size}",14f,green,true).also { box.addView(it) }
             checklistProgress=com.google.android.material.progressindicator.LinearProgressIndicator(this).apply { max=stage.steps.size; progress=p.checked.size }.also { box.addView(it) }
+            // orEmpty(): convierte un String? que es null en "" (cadena vacía).
             deliveryError=label(vm.ui.errors["delivery"].orEmpty(),14f,Color.rgb(160,32,32)).also { it.accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE; box.addView(it) }
             val notes = input(box,"Notas de trabajo",p.notes,true,"notes_${stage.id}",FieldKind.NOTES,"Opcional · máximo 2000 caracteres · guardado automático si es válido")
             notes.isEnabled = editable
@@ -98,6 +103,8 @@ internal fun TutorScreenHost.detail(stage: Stage) {
         }
         if (p.feedback.isNotBlank()) card(tint = pale) { addText(it, "Retroalimentación docente", 19f, green, true); addText(it, p.feedback) }
         if (student) {
+            // when sobre el enum usado como sentencia: cada estado muestra un botón o texto distinto.
+            // `{ _, _ -> ... }` en el diálogo: lambda de dos parámetros que no se usan.
             when (p.status) {
                 DeliveryStatus.NOT_STARTED -> button(content, "Comenzar esta etapa", true) { transition(stage, DeliveryStatus.IN_PROGRESS) }
                 DeliveryStatus.IN_PROGRESS -> button(content, "Marcar como enviado", true) {

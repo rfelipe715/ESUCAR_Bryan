@@ -5,7 +5,10 @@ import cl.esucar.tutor.domain.validacion.*
 import cl.esucar.tutor.domain.repository.*
 
 /** Contenido ilustrativo para el MVP; requiere validación del docente antes de uso académico real. */
+// NOTA: las etapas, plazos y FAQ son provisionales; todavía no son el contenido definitivo de los cursos.
+// Kotlin: listOf(...) crea una List de solo lectura (no tiene add/remove). Los objetos se crean sin `new`.
 object Catalog {
+    // El último número de cada Stage son los días desde el primer uso hasta la entrega (ver Repository.progress).
     val stages = listOf(
         Stage("problema", 1, "Planteamiento del problema", "Delimita una situación investigable y explica por qué merece ser estudiada.",
             "Informe editable: contexto, problema, pregunta, objetivo general, objetivos específicos y justificación.",
