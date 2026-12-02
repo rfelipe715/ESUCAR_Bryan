@@ -14,16 +14,32 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
+/** Destinos de la barra inferior y subpáginas que se abren desde ellos. */
+object Pages {
+    const val HOME = "Inicio"; const val DELIVERIES = "Entregas"; const val GUIDE = "Guía"
+    const val FAQ = "Consultas"; const val PROFILE = "Perfil"
+    const val REFERENCES = "Referencias"; const val CALENDAR = "Calendario"; const val PROGRAM = "Programa"
+    val tabs = listOf(HOME, DELIVERIES, GUIDE, FAQ, PROFILE)
+    /** Pestaña que se marca (y a la que vuelve «Atrás») cuando se está en una subpágina. */
+    fun parent(page: String) = when (page) { REFERENCES, PROGRAM -> GUIDE; CALENDAR -> DELIVERIES; else -> page }
+}
+
 data class TutorUiState(
-    val page: String = "Inicio", val selected: String? = null,
-    val course: Int = 0, val query: String = "", val category: String = "Todas",
+    val page: String = Pages.HOME, val selected: String? = null,
+    val query: String = "", val category: String = "Todas",
     val drafts: Map<String, String> = emptyMap(), val errors: Map<String, String> = emptyMap(),
     val touched: Set<String> = emptySet(), val revision: Int = 0,
     val message: String = "", val messageId: Int = 0, val busy: Boolean = false,
-    val syncMessage: String = "La actualización automática requiere una fuente HTTPS y conexión."
+    val syncMessage: String = "La actualización automática requiere una fuente HTTPS y conexión.",
+    /** Preguntas abiertas en Consultas/Guía (se conservan al volver a dibujar). */
+    val expanded: Set<String> = emptySet(),
+    /** Calendario: mostrar solo hitos de Trabajo de Título. */
+    val onlyThesis: Boolean = true,
+    /** Destino de la foto que se está procesando ("perfil" o id de hito); null si no hay carga. */
+    val photoBusy: String? = null
 )
 
-class TutorViewModel(private val store: TutorStore) : ViewModel() {
+class TutorViewModel(private val store: TutorStore, private val clock: () -> LocalDate = { LocalDate.now() }) : ViewModel() {
     private val mutableState = MutableStateFlow(TutorUiState())
     val state: StateFlow<TutorUiState> = mutableState.asStateFlow()
     val ui: TutorUiState get() = state.value
@@ -35,23 +51,42 @@ class TutorViewModel(private val store: TutorStore) : ViewModel() {
     val endpoint get() = store.endpoint
     val reminders get() = store.reminders
     val syncTime get() = store.syncTime
-    val stages get() = Catalog.stages
+    val photo get() = store.photo
+    val program get() = Catalog.program(store.program)
+    val programs get() = Catalog.programs
+    /** Hitos del programa elegido, en orden de entrega. */
+    val stages get() = Catalog.stages.filter { it.program == store.program }
+    fun stage(id: String?) = Catalog.stages.firstOrNull { it.id == id }
     val approved get() = stages.count { progress(it).status == DeliveryStatus.APPROVED }
-    val overdue get() = stages.count { Rules.overdue(progress(it), LocalDate.now()) }
+    val overdue get() = stages.count { Rules.overdue(progress(it), clock()) }
     val next get() = stages.filter { progress(it).status != DeliveryStatus.APPROVED }.minByOrNull { progress(it).date }
+    val today: LocalDate get() = clock()
+    fun upcomingEvents(limit: Int = Int.MAX_VALUE, onlyThesis: Boolean = ui.onlyThesis) = Rules.upcoming(Catalog.calendar, clock(), onlyThesis).take(limit)
     fun progress(stage: Stage) = store.progress(stage)
     fun format(stage: Stage) = store.format(stage)
     fun rubric(stage: Stage) = store.rubric(stage)
     fun faqs() = store.faqs()
+    fun faqsOf(chapter: Chapter) = faqs().filter { it.category == chapter.category }
     fun searchResults() = if (ui.errors.containsKey("search")) emptyList() else faqs().filter { Rules.matches(it, ui.query, ui.category) }
+    val finalChecked get() = store.finalChecked
+
     fun navigate(page: String, selected: String? = null) = update { it.copy(page=page,selected=selected,revision=it.revision+1) }
     fun resetSession() { mutableState.value=TutorUiState(revision=ui.revision+1) }
+    /** Atrás: detalle → lista de su pestaña; subpágina → pestaña padre; pestaña → Inicio. */
     fun back(): Boolean {
-        if (ui.selected != null) navigate("Guía") else if (ui.page != "Inicio") navigate("Inicio") else return false
+        when {
+            ui.selected != null -> navigate(ui.page)
+            Pages.parent(ui.page) != ui.page -> navigate(Pages.parent(ui.page))
+            ui.page != Pages.HOME -> navigate(Pages.HOME)
+            else -> return false
+        }
         return true
     }
-    fun setCourse(course: Int) = update { it.copy(course=course) }
     fun setCategory(category: String) = update { it.copy(category=category) }
+    /** Abre Consultas filtrado por la categoría de un capítulo. */
+    fun searchIn(category: String) { update { it.copy(category=category, query="") }; navigate(Pages.FAQ) }
+    fun toggleFaq(question: String) = update { it.copy(expanded=if(question in it.expanded) it.expanded-question else it.expanded+question) }
+    fun setOnlyThesis(only: Boolean) { update { it.copy(onlyThesis=only) }; refresh() }
     fun restore(saved: TutorUiState) { if (ui.revision==0 && ui.drafts.isEmpty()) mutableState.value=saved }
     fun draft(key: String, fallback: String) = ui.drafts[key] ?: fallback
     fun edit(key: String, kind: FieldKind, text: String): Boolean {
@@ -66,8 +101,17 @@ class TutorViewModel(private val store: TutorStore) : ViewModel() {
         if (!edit("name",FieldKind.NAME,value)) return false
         store.name=value.trim(); message("Nombre guardado"); return true
     }
+    fun setProgram(id: String) {
+        if (id==store.program || Catalog.programs.none { it.id==id }) return
+        store.program=id; message("Programa: ${program.title} · ${program.code}"); refresh()
+    }
     fun switchRole() { store.role=if(role==Role.STUDENT) Role.TEACHER else Role.STUDENT; refresh() }
+    fun checkFinal(index: Int, checked: Boolean) {
+        if (index !in Catalog.finalChecklist.indices) return
+        store.finalChecked=if(checked) store.finalChecked+index else store.finalChecked-index
+    }
     private fun editable(stage: Stage)=role==Role.STUDENT && progress(stage).status in listOf(DeliveryStatus.NOT_STARTED,DeliveryStatus.IN_PROGRESS)
+    fun canEdit(stage: Stage)=editable(stage)
     fun check(stage: Stage,index: Int,checked: Boolean) {
         if(!editable(stage) || index !in stage.steps.indices) return
         val current=progress(stage)
@@ -114,6 +158,38 @@ class TutorViewModel(private val store: TutorStore) : ViewModel() {
         if(!editable(stage) || !uri.startsWith("content://")) { message("No se puede vincular el documento a este hito."); return false }
         store.save(stage,progress(stage).copy(attachment=uri)); message("Documento vinculado en este dispositivo"); refresh(); return true
     }
+
+    /** Ruta guardada para un destino de foto: "perfil" o el id de un hito. */
+    fun photoOf(target: String) = if(target==PROFILE_PHOTO) store.photo else stage(target)?.let { progress(it).photo }.orEmpty()
+
+    /** Las fotos de evidencia solo se cambian mientras el estudiante puede editar el hito. */
+    fun canChangePhoto(target: String) = target==PROFILE_PHOTO || stage(target)?.let { editable(it) } == true
+
+    /**
+     * Procesa la imagen en segundo plano ([process] copia y reduce la foto y devuelve su ruta) y luego la persiste.
+     * La interfaz muestra un indicador mientras [TutorUiState.photoBusy] no es null.
+     */
+    fun processPhoto(target: String, process: () -> String) {
+        if(ui.photoBusy!=null) return
+        if(!canChangePhoto(target)) { message("La evidencia solo se puede cambiar mientras el hito está en desarrollo."); return }
+        update { it.copy(photoBusy=target) }; refresh()
+        viewModelScope.launch {
+            val result=withContext(Dispatchers.IO) { runCatching(process) }
+            result.onSuccess { path -> savePhoto(target,path); message(if(target==PROFILE_PHOTO) "Foto de perfil actualizada" else "Evidencia guardada") }
+                .onFailure { message(it.message ?: "No se pudo procesar la imagen.") }
+            update { it.copy(photoBusy=null) }; refresh()
+        }
+    }
+    private fun savePhoto(target: String,path: String) {
+        if(target==PROFILE_PHOTO) store.photo=path else stage(target)?.let { store.save(it,progress(it).copy(photo=path)) }
+    }
+    /** Quita la referencia a la foto y devuelve la ruta anterior para borrar el archivo. */
+    fun removePhoto(target: String): String {
+        if(!canChangePhoto(target)) return ""
+        val previous=photoOf(target)
+        savePhoto(target,""); message("Foto eliminada"); refresh(); return previous
+    }
+
     fun saveEndpoint(): Boolean {
         val value=draft("endpoint",endpoint)
         if(!edit("endpoint",FieldKind.ENDPOINT,value)) return false
@@ -132,4 +208,5 @@ class TutorViewModel(private val store: TutorStore) : ViewModel() {
             update { it.copy(busy=false,syncMessage=text) }
         }
     }
+    companion object { const val PROFILE_PHOTO = "perfil" }
 }

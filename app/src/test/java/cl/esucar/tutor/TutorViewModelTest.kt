@@ -15,6 +15,9 @@ class MemoryStore : TutorStore {
     override var name="Estudiante"
     override var endpoint=""
     override var reminders=false
+    override var program="tt2_2025"
+    override var photo=""
+    override var finalChecked=emptySet<Int>()
     override val syncTime="Sin actualizaciones"
     private val progresses=mutableMapOf<String,Progress>()
     private val formats=mutableMapOf<String,String>()
@@ -29,8 +32,8 @@ class MemoryStore : TutorStore {
 
 class TutorViewModelTest {
     private val store=MemoryStore()
-    private val vm=TutorViewModel(store)
-    private val stage=Catalog.stages.first()
+    private val vm=TutorViewModel(store) { LocalDate.of(2026,12,2) }
+    private val stage=vm.stages.first()
     @Test fun invalidProfileNeverPersistsAndPublishesFieldError() {
         vm.edit("name",FieldKind.NAME,"")
         assertFalse(vm.saveName())
@@ -68,12 +71,12 @@ class TutorViewModelTest {
     @Test fun invalidDraftSurvivesNavigationWithoutOverwritingValidData() {
         vm.saveNotes(stage,"Nota válida")
         vm.saveNotes(stage,"x".repeat(2001))
-        vm.navigate("Ajustes"); vm.navigate("Guía",stage.id)
+        vm.navigate(Pages.PROFILE); vm.navigate(Pages.DELIVERIES,stage.id)
         assertEquals(2001,vm.draft("notes_${stage.id}","").length)
         assertEquals("Nota válida",store.progress(stage).notes)
     }
     @Test fun stateCanBeRestoredAfterProcessRecreation() {
-        vm.navigate("Guía",stage.id)
+        vm.navigate(Pages.DELIVERIES,stage.id)
         vm.edit("name",FieldKind.NAME,"Nombre sin guardar")
         val recreated=TutorViewModel(store)
         recreated.restore(vm.ui)
@@ -102,9 +105,51 @@ class TutorViewModelTest {
         assertFalse(store.reminders)
     }
     @Test fun backReturnsToListThenHome() {
-        vm.navigate("Guía",stage.id)
-        assertTrue(vm.back()); assertEquals("Guía",vm.ui.page); assertNull(vm.ui.selected)
-        assertTrue(vm.back()); assertEquals("Inicio",vm.ui.page)
+        vm.navigate(Pages.DELIVERIES,stage.id)
+        assertTrue(vm.back()); assertEquals(Pages.DELIVERIES,vm.ui.page); assertNull(vm.ui.selected)
+        assertTrue(vm.back()); assertEquals(Pages.HOME,vm.ui.page)
         assertFalse(vm.back())
+    }
+    @Test fun subPagesReturnToTheirParentTab() {
+        vm.navigate(Pages.REFERENCES)
+        assertTrue(vm.back()); assertEquals(Pages.GUIDE,vm.ui.page)
+        vm.navigate(Pages.CALENDAR)
+        assertTrue(vm.back()); assertEquals(Pages.DELIVERIES,vm.ui.page)
+    }
+    @Test fun programDefinesVisibleStagesAndIgnoresUnknownIds() {
+        assertTrue(vm.stages.all { it.program=="tt2_2025" })
+        assertEquals(4,vm.stages.size)
+        vm.setProgram("tt1_2026")
+        assertEquals("tt1_2026",store.program)
+        assertTrue(vm.stages.all { it.program=="tt1_2026" })
+        vm.setProgram("tt3_inexistente")
+        assertEquals("tt1_2026",store.program)
+    }
+    @Test fun searchInChapterOpensFaqFilteredByCategory() {
+        val chapter=Catalog.chapters.first()
+        vm.setQuery("muestra")
+        vm.searchIn(chapter.category)
+        assertEquals(Pages.FAQ,vm.ui.page)
+        assertEquals(chapter.category,vm.ui.category)
+        assertEquals("",vm.ui.query)
+    }
+    @Test fun finalChecklistPersistsOnlyValidItems() {
+        vm.checkFinal(0,true); vm.checkFinal(11,true); vm.checkFinal(99,true)
+        assertEquals(setOf(0,11),store.finalChecked)
+        vm.checkFinal(0,false)
+        assertEquals(setOf(11),store.finalChecked)
+    }
+    @Test fun evidencePhotoCanOnlyChangeWhileStageIsEditable() {
+        assertTrue(vm.canChangePhoto(TutorViewModel.PROFILE_PHOTO))
+        assertTrue(vm.canChangePhoto(stage.id))
+        store.save(stage,store.progress(stage).copy(status=DeliveryStatus.SUBMITTED,photo="/ruta/foto.jpg"))
+        assertFalse(vm.canChangePhoto(stage.id))
+        assertEquals("",vm.removePhoto(stage.id))
+        assertEquals("/ruta/foto.jpg",store.progress(stage).photo)
+    }
+    @Test fun removingProfilePhotoReturnsPreviousPathForDeletion() {
+        store.photo="/ruta/perfil.jpg"
+        assertEquals("/ruta/perfil.jpg",vm.removePhoto(TutorViewModel.PROFILE_PHOTO))
+        assertEquals("",store.photo)
     }
 }

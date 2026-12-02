@@ -51,3 +51,32 @@ Se adaptaron las pruebas de interacción a BottomNavigationView y a los errores 
 ## API de productos (demo)
 
 En Ajustes, la tarjeta «Productos demo (API externa)» consulta por HTTPS `https://nora-core.tech-solutions.cl/api/demo/mobile/productos` y lista los productos recibidos (datos ficticios, no se guardan). Una prueba nueva (`ProductosApiTest`) valida el parseo del JSON con Robolectric. Total: 37 pruebas. La llamada real a la red no se prueba automáticamente; queda pendiente verificarla en dispositivo con conexión.
+
+## Contenido real, SQLite y cámara · 1.4.0
+
+Comando: `gradlew assembleDebug testDebugUnitTest lintDebug`. APK generado, **72 pruebas aprobadas** y lint sin errores (43 advertencias, sin baseline).
+
+| Clase | Pruebas | Qué cubre |
+|---|---:|---|
+| `TutorViewModelTest` | 16 | Estados, roles, borradores, navegación por pestañas y sub-páginas, programa, lista final, fotos |
+| `RulesTest` | 10 | Catálogo, coherencia con el calendario, fechas referenciales, cuenta regresiva, búsqueda por sección |
+| `FormValidatorTest` | 6 | Límites de formularios |
+| `ReferenciaValidatorTest` | 6 | Autores, año, título, fuente por tipo, URL/DOI |
+| `ApaTest` | 5 | Formato APA 7 por tipo, cursiva, citas con uno, dos y tres o más autores, normativa |
+| `ReferenciasIntegrationTest` | 5 | CRUD SQLite, base por cuenta, ViewModel, importación sin duplicados, formulario con errores y guardado |
+| `FotosTest` | 5 | Muestreo, reducción a 1280 px, reemplazo de la foto anterior, imagen inválida, solicitud del permiso, configuración del FileProvider e Intent de cámara (el lanzamiento completo se omite en Windows porque FileProvider compara rutas con «/») |
+| `ContenidoTest` | 3 | 120 preguntas por capítulo, fusión sin duplicados, fechas oficiales y referenciales |
+| `AndroidIntegrationTest` | 6 | Flujo estudiante/docente, persistencia, notificaciones e intents |
+| `AuthIntegrationTest` | 6 | Registro, ingreso y aislamiento por cuenta |
+| `PasswordHasherTest` | 2 | PBKDF2 |
+| `ProductosApiTest` | 1 | Parseo de la API de productos demo |
+| `MaterialVisualTest` | 1 | 14 capturas en `app/build/visual-review/` |
+
+Validación manual pendiente en dispositivo:
+
+1. Perfil → Tomar foto: aceptar el permiso, capturar y ver la foto circular. Denegar dos veces y comprobar la opción de abrir Ajustes.
+2. Perfil → Galería: elegir una foto vertical y comprobar que no queda rotada.
+3. Entrega → 04 Evidencia: tomar foto, abrirla en grande y quitarla.
+4. Guía → Mis referencias: crear, editar, cerrar la app y comprobar que sigue; copiar al portapapeles.
+5. Calendario → Agregar al calendario: verificar título y fechas del evento de día completo.
+6. Cambiar de programa en Perfil: cambian entregas, fechas y recordatorios.

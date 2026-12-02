@@ -36,9 +36,43 @@ class RulesTest {
         assertFalse(Rules.overdue(previous.copy(status = DeliveryStatus.APPROVED), today))
         assertFalse(Rules.overdue(previous.copy(date = today), today))
     }
-    @Test fun catalogHasUniqueIdsAndCoversThreeCourses() {
+    @Test fun catalogHasUniqueIdsAndEveryProgramHasStages() {
         assertEquals(Catalog.stages.size, Catalog.stages.map { it.id }.distinct().size)
-        assertEquals(setOf(1, 2, 3), Catalog.stages.map { it.course }.toSet())
+        assertEquals(Catalog.programs.map { it.id }.toSet(), Catalog.stages.map { it.program }.toSet())
         assertTrue(Catalog.stages.all { it.steps.isNotEmpty() && it.rubric.isNotEmpty() })
+        assertTrue(Catalog.programs.all { it.units.isNotEmpty() && it.evaluation.isNotEmpty() && it.bibliography.isNotEmpty() })
+    }
+    @Test fun officialStageDatesComeFromTheAcademicCalendar() {
+        val thesisDates = Catalog.calendar.filter { it.thesis }.map { it.start }.toSet()
+        Catalog.stages.mapNotNull { it.officialDate }.forEach { assertTrue("Fecha $it no está en el calendario", it in thesisDates) }
+        // Evaluación del programa 20.4: 20 % + 30 % + 50 % (informe y defensa).
+        assertEquals(listOf("20 %", "30 %"), Catalog.stages.filter { it.program == "tt2_2025" }.take(2).map { it.weight })
+    }
+    @Test fun defaultDateUsesOfficialDateOnlyWhenItHasNotPassed() {
+        val topic = Catalog.stages.first { it.id == "t1b_tema" }
+        assertEquals(LocalDate.of(2026, 12, 7), Rules.defaultDate(topic, LocalDate.of(2026, 12, 2)))
+        val start = LocalDate.of(2026, 12, 8)
+        assertEquals(start.plusDays(topic.days), Rules.defaultDate(topic, start))
+        val noOfficial = Catalog.stages.first { it.officialDate == null }
+        assertEquals(start.plusDays(noOfficial.days), Rules.defaultDate(noOfficial, start))
+    }
+    @Test fun countdownDescribesRemainingAndPastDays() {
+        val today = LocalDate.of(2026, 12, 2)
+        assertEquals("Vence hoy", Rules.countdown(today, today))
+        assertEquals("Vence mañana", Rules.countdown(today.plusDays(1), today))
+        assertEquals("Faltan 5 días", Rules.countdown(today.plusDays(5), today))
+        assertEquals("Venció hace 3 días", Rules.countdown(today.minusDays(3), today))
+    }
+    @Test fun upcomingKeepsEventsThatHaveNotEndedAndFiltersThesis() {
+        val today = LocalDate.of(2026, 12, 9)
+        val upcoming = Rules.upcoming(Catalog.calendar, today)
+        assertTrue(upcoming.any { it.title.startsWith("Exámenes semestrales") })
+        assertTrue(upcoming.all { !it.end.isBefore(today) })
+        assertEquals(upcoming.sortedBy { it.start }, upcoming)
+        assertTrue(Rules.upcoming(Catalog.calendar, today, onlyThesis = true).all { it.thesis })
+    }
+    @Test fun searchAlsoMatchesSection() {
+        val faq = Faq("¿Qué es?", "Cap. I · Planteamiento del problema", "Respuesta.", "Pregunta de investigación")
+        assertTrue(Rules.matches(faq, "investigacion", "Todas"))
     }
 }

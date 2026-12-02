@@ -48,16 +48,21 @@ import cl.esucar.tutor.ui.theme.TutorTheme
 import cl.esucar.tutor.R
 
 internal fun TutorScreenHost.settings() {
-        addText(content, "Tu espacio de estudio", 28f, ink, true)
-        addText(content,auth.state.value.session.orEmpty(),14f,green)
-        button(content,"Cerrar sesión") {
-            AlertDialog.Builder(this).setTitle("Cerrar sesión")
-                .setMessage("Tus avances quedarán guardados en esta cuenta local.")
-                .setNegativeButton("Cancelar",null).setPositiveButton("Cerrar sesión") { _,_ -> auth.logout() }.show()
+        screenTitle("Tu perfil", auth.state.value.session.orEmpty())
+        card { box ->
+            val top = row()
+            avatar(top, vm.photo, vm.name, 96)
+            val texts = column().apply { setPadding(dp(16), 0, 0, 0) }
+            texts.addView(label(vm.name, 20f, ink, true))
+            texts.addView(label(if (vm.role == Role.STUDENT) "Estudiante" else "Docente (demo)", 14f, green, true))
+            texts.addView(label("La foto se recorta en círculo y se guarda solo en este dispositivo.", 13f, muted))
+            top.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
+            box.addView(top)
+            photoControls(box, TutorViewModel.PROFILE_PHOTO)
         }
         card { box ->
             addText(box, "Tu cuenta", 20f, ink, true)
-            val name = input(box,"Nombre para mostrar",vm.name,false,"name",FieldKind.NAME,"Obligatorio · de 2 a 60 caracteres")
+            input(box,"Nombre para mostrar",vm.name,false,"name",FieldKind.NAME,"Obligatorio · de 2 a 60 caracteres")
             button(box, "Guardar nombre") {
                 if(!vm.saveName()) focusFirstError()
             }
@@ -66,6 +71,21 @@ internal fun TutorScreenHost.settings() {
             button(box, if (vm.role == Role.STUDENT) "Cambiar a docente (demo)" else "Cambiar a estudiante") {
                 vm.switchRole()
             }
+        }
+        card { box ->
+            addText(box, "Mi programa de asignatura", 20f, ink, true)
+            addText(box, "Define tus entregas, ponderaciones y fechas. Tus avances de cada programa se conservan si cambias.", 14f, muted)
+            val group = RadioGroup(this)
+            vm.programs.forEach { program ->
+                group.addView(com.google.android.material.radiobutton.MaterialRadioButton(this).apply {
+                    id = View.generateViewId(); minHeight = dp(56); textSize = 15f; setTextColor(ink)
+                    text = "${program.title} · ${program.code}\n${program.cohort} · ${program.period}"
+                    isChecked = program.id == vm.program.id
+                    setOnCheckedChangeListener { _, checked -> if (checked) { vm.setProgram(program.id); Reminders.schedule(this@settings) } }
+                })
+            }
+            box.addView(group)
+            addText(box, "Trabajo de Título III: el material entregado por ESUCAR no incluye su programa.", 13f, muted)
         }
         card { box ->
             addText(box, "Recordatorios de entrega", 20f, ink, true)
@@ -87,7 +107,7 @@ internal fun TutorScreenHost.settings() {
         }
         card { box ->
             addText(box, "Contenidos sin conexión", 20f, ink, true)
-            addText(box, "Guías y avances siempre disponibles. Puedes agregar FAQ desde una fuente JSON HTTPS del docente. No se suben tus notas ni documentos.", 15f, muted)
+            addText(box, "Programas, guía (${vm.faqs().size} preguntas) y calendario vienen incluidos en la app. Puedes agregar preguntas desde una fuente JSON HTTPS del docente. No se suben tus notas, fotos ni documentos.", 15f, muted)
             val endpoint = input(box,"URL de actualización (opcional)",vm.endpoint,false,"endpoint",FieldKind.ENDPOINT,"HTTPS · dejar vacío desactiva la actualización remota")
             endpoint.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
             addText(box, vm.syncTime, 14f, green)
@@ -96,11 +116,10 @@ internal fun TutorScreenHost.settings() {
             }
             syncStatus=label(vm.ui.syncMessage,14f,muted).also { it.accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE; box.addView(it) }
             syncSpinner=com.google.android.material.progressindicator.CircularProgressIndicator(this).apply { isIndeterminate=true; contentDescription="Actualizando preguntas"; visibility=if(vm.ui.busy) View.VISIBLE else View.GONE }.also { box.addView(it,LinearLayout.LayoutParams(dp(40),dp(40))) }
-            button(box,"Actualizar ahora") {
+            syncButton=button(box,"Actualizar ahora") {
                 val appContext=applicationContext
                 vm.synchronize { ContentSync.update(appContext) }
-            }
-            syncButton=(box.getChildAt(box.childCount-1) as Button).apply { isEnabled=!vm.ui.busy }
+            }.apply { isEnabled=!vm.ui.busy }
         }
 
         card { box ->
@@ -113,7 +132,12 @@ internal fun TutorScreenHost.settings() {
 
         card { box ->
             addText(box, "Acerca del proyecto", 20f, ink, true)
-            addText(box, "Tutor Virtual · DSY1105\nMVP académico basado en el caso ESUCAR. No es una aplicación oficial de Carabineros de Chile.\n\nSin servidor institucional, sin IA remota y sin envío de entregas. Las fechas iniciales son ejemplos relativos al primer uso; el docente puede editarlas. Al desinstalar se borran los datos locales.", 15f, muted)
+            addText(box, "Tutor Virtual · DSY1105 · versión 1.4.0\nMVP académico basado en el caso ESUCAR. No es una aplicación oficial de Carabineros de Chile.\n\nContenido: programas de Trabajo de Título (19.2, 20.3 y 20.4), Guía metodológica de preguntas frecuentes y Calendario Académico 2026 entregados por la contraparte ESUCAR. Sin servidor institucional, sin IA remota y sin envío de entregas. Al desinstalar se borran los datos locales.", 15f, muted)
+        }
+        button(content,"Cerrar sesión") {
+            AlertDialog.Builder(this).setTitle("Cerrar sesión")
+                .setMessage("Tus avances quedarán guardados en esta cuenta local.")
+                .setNegativeButton("Cancelar",null).setPositiveButton("Cerrar sesión") { _,_ -> auth.logout() }.show()
         }
     }
 

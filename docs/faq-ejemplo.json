@@ -3,7 +3,8 @@
     {
       "question": "¿Cómo valido la pauta de mi curso?",
       "category": "Orientación docente",
-      "answer": "Solicita al profesor guía la pauta vigente de tu asignatura. Este archivo demuestra la actualización de contenidos y no constituye una pauta institucional oficial."
+      "answer": "Solicita al profesor guía la pauta vigente de tu asignatura. Este archivo demuestra la actualización de contenidos y no constituye una pauta institucional oficial.",
+      "section": "Orientación"
     }
   ]
 }

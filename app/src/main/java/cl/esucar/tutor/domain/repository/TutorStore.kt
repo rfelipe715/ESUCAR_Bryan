@@ -7,6 +7,12 @@ interface TutorStore {
     var name: String
     var endpoint: String
     var reminders: Boolean
+    /** Programa de asignatura que cursa el estudiante (id de Catalog.programs). */
+    var program: String
+    /** Ruta interna de la foto de perfil; vacío si no hay foto. */
+    var photo: String
+    /** Ítems marcados de la lista de verificación final de la Guía. */
+    var finalChecked: Set<Int>
     val syncTime: String
     fun progress(stage: Stage): Progress
     fun save(stage: Stage, progress: Progress)

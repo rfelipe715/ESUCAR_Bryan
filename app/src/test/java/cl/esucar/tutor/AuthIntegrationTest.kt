@@ -83,7 +83,7 @@ class AuthIntegrationTest {
         while(AuthRepository(context).currentEmail==null && System.nanoTime()<deadline) { Thread.sleep(20); idle() }
         Thread.sleep(100); idle()
         assertTrue(views().any { it is com.google.android.material.bottomnavigation.BottomNavigationView })
-        click("Ajustes"); click("Cerrar sesión")
+        click("Perfil"); click("Cerrar sesión")
         org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick(); idle()
         assertNull(AuthRepository(context).currentEmail)
         assertTrue(views().filterIsInstance<Button>().any { it.text=="Ingresar" })

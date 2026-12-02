@@ -56,3 +56,21 @@ ui/
 ```
 
 `TutorApp` posee `AppContainer`, que construye el repositorio e inyecta `TutorStore` al ViewModel mediante una fábrica. `MainActivity` hereda del host de ciclo de vida; el contenido de cada pantalla está en su archivo, implementado como función de extensión del host. Los componentes compartidos están en `ui/components` y el formulario docente en `ui/profesor`.
+
+## Cambios 1.4.0
+
+```mermaid
+flowchart LR
+    RS[ReferenciasScreen] --> RVM[ReferenciasViewModel]
+    RVM -->|StateFlow| RS
+    RVM --> RV[ReferenciaValidator y Apa]
+    RVM --> RST[ReferenciaStore]
+    RST --> RR[ReferenciaRepository]
+    RR --> DB[(SQLite referencias_*.db)]
+```
+
+- **Contenido institucional:** `data/local/Catalog.kt` contiene 3 programas (unidades, evaluación, bibliografía), 13 hitos con fecha oficial y el calendario 2026. `assets/faq_esucar.json` contiene las 120 preguntas de la guía, que `Repository.bundledFaqs` lee una sola vez. Los hitos nuevos deben agregarse **al final** de `Catalog.stages`, porque su posición es el código de cada alarma.
+- **Fechas:** `Rules.defaultDate` usa la fecha oficial si aún no había pasado al crear la cuenta; si no, proyecta `inicio + días`.
+- **SQLite:** `ReferenciasDb` (SQLiteOpenHelper, versión 1) y `ReferenciaRepository` con consultas parametrizadas. El nombre de la base deriva del archivo de la cuenta activa y se resuelve en cada operación. Así, al cambiar de sesión cambia la base.
+- **Fotos:** `nativo/Fotos` guarda imágenes reducidas en `filesDir/fotos/<cuenta>/`. La captura temporal se comparte con `FileProvider` (`res/xml/file_paths.xml`). La ruta se guarda en el perfil (`photo`) o en el avance de cada hito (`Progress.photo`).
+- **Navegación:** `Pages` define 5 pestañas y 3 sub-páginas; `Pages.parent` decide qué pestaña queda marcada y adónde vuelve Atrás.

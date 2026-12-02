@@ -7,7 +7,7 @@
 | Hito, descripción, formato, fecha | Detalle de etapa | Fecha y pauta editables por docente demo |
 | Por iniciar, en desarrollo, enviado, aprobado | Reglas de transición por rol | Registro local de una entrega, sin transmisión |
 | Pautas y rúbricas | Criterios por etapa | Simplificados, sin ponderaciones oficiales |
-| Perfil estudiante y supervisor | Cambio de perfil en Ajustes | Demostración en un solo dispositivo |
+| Perfil estudiante y supervisor | Cambio de perfil en Perfil | Demostración en un solo dispositivo |
 | Acceso sin conexión | Catálogo embebido y persistencia local | Guías, FAQ, avances y pautas |
 | Actualizar con conexión | JSON HTTPS y JobScheduler | Actualiza FAQ; no sincroniza alumnos ni entregas |
 | Notificaciones locales | AlarmManager, canal y permiso | Aviso aproximado, condicionado por Android |

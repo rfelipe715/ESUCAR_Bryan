@@ -7,7 +7,10 @@ import cl.esucar.tutor.R
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 
-/** Campo Material 3; recibe reglas calculadas en el ViewModel. */
+/**
+ * Campo Material 3; recibe reglas calculadas en el ViewModel.
+ * Retroalimentación: ícono de advertencia + mensaje rojo con error, check verde cuando el campo tocado es válido.
+ */
 class ValidatedField(context: Context,title: String,initial: String,multiline: Boolean,private val guidance: String) : LinearLayout(context) {
     val editor=TextInputEditText(context)
     val fieldLayout=TextInputLayout(context,null,com.google.android.material.R.attr.textInputOutlinedStyle)
@@ -23,6 +26,12 @@ class ValidatedField(context: Context,title: String,initial: String,multiline: B
             isErrorEnabled=true
             helperText=guidance
             setBoxCornerRadii(12*dp,12*dp,12*dp,12*dp)
+            setErrorIconDrawable(R.drawable.ic_warning)
+            endIconMode=TextInputLayout.END_ICON_CUSTOM
+            setEndIconDrawable(R.drawable.ic_check)
+            setEndIconTintList(android.content.res.ColorStateList.valueOf(cl.esucar.tutor.ui.theme.TutorTheme.primary))
+            endIconContentDescription="Campo válido"
+            isEndIconVisible=false
         }
         editor.apply {
             background=null
@@ -36,6 +45,7 @@ class ValidatedField(context: Context,title: String,initial: String,multiline: B
     fun showResult(error: String?,touched: Boolean) {
         fieldLayout.helperText=if(touched && error==null) "Campo válido · $guidance" else guidance
         fieldLayout.error=error
+        fieldLayout.isEndIconVisible=touched && error==null
         if(error!=null && error!=previousError) UiAnimations.error(fieldLayout)
         previousError=error
     }

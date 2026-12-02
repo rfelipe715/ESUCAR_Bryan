@@ -1,6 +1,6 @@
 # Inicio de sesión local · versión 1.2.0
 
-La aplicación comienza en **Inicia sesión**. Para el primer uso selecciona **Primera vez · Crear cuenta**, completa nombre, correo, contraseña de 8–128 caracteres y confirmación. La sesión se conserva al volver a abrir la app. En **Ajustes → Cerrar sesión** puedes salir sin borrar los avances.
+La aplicación comienza en **Inicia sesión**. Para el primer uso selecciona **Primera vez · Crear cuenta**, completa nombre, correo, contraseña de 8–128 caracteres y confirmación. La sesión se conserva al volver a abrir la app. En **Perfil → Cerrar sesión** puedes salir sin borrar los avances.
 
 Las cuentas pertenecen únicamente al dispositivo. No hay conexión con la identidad de ESUCAR ni recuperación por correo. Cada cuenta utiliza su propio archivo de persistencia. La primera cuenta creada recupera una sola vez los avances anteriores a esta versión; las siguientes comienzan con datos nuevos. Desinstalar borra cuentas y avances.
 
